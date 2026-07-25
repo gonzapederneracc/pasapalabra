@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pasapalabra · Dos roscos</title>
+  <style>
+    :root { --ink:#172033; --blue:#2457d6; --blue-soft:#e6edff; --green:#198754; --red:#c83f4d; --paper:#f5f7fc; --line:#d9dfef; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; font-family:Arial, Helvetica, sans-serif; color:var(--ink); background:linear-gradient(135deg,#edf2ff 0%,#f9fbff 50%,#eefbf4 100%); }
+    main { max-width:1180px; margin:auto; padding:32px 20px 42px; }
+    h1 { margin:0; font-size:clamp(1.8rem,5vw,3rem); letter-spacing:-.045em; }
+    .lead { margin:9px 0 24px; color:#58627a; font-size:1.05rem; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:18px; margin-bottom:18px; }
+    .status { font-weight:700; color:var(--blue); text-align:right; }
+    .timer { min-width:106px; padding:12px 15px; border-radius:14px; text-align:center; background:var(--ink); color:white; font-size:1.7rem; font-weight:800; font-variant-numeric:tabular-nums; }
+    .timer.warning { background:#a84b00; }
+    .game-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+    .player { padding:20px; border:2px solid var(--line); border-radius:22px; background:rgba(255,255,255,.92); box-shadow:0 12px 26px rgba(32,49,91,.08); transition:.2s ease; }
+    .player.playing { border-color:var(--blue); box-shadow:0 12px 30px rgba(36,87,214,.22); }
+    .player.waiting { opacity:.67; }
+    .player.lost { border-color:#efbbc0; }
+    .player-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    h2 { margin:0; font-size:1.22rem; }
+    .badge { padding:6px 10px; border-radius:999px; background:var(--blue-soft); color:var(--blue); font-size:.78rem; font-weight:800; }
+    .badge.lost { background:#ffe6e8; color:var(--red); }
+    .badge.finished { background:#e2f7eb; color:var(--green); }
+    .rosco { width:min(100%,348px); aspect-ratio:1; margin:20px auto; position:relative; border:7px solid #edf1fb; border-radius:50%; background:radial-gradient(circle at center,#fff 0 44%,#eef3ff 44.5% 45%,transparent 45.5%); }
+    .letter { position:absolute; width:34px; height:34px; margin:-17px; border:2px solid var(--blue); border-radius:50%; display:grid; place-items:center; background:#fff; color:var(--blue); font-size:.8rem; font-weight:800; transition:.2s ease; }
+    .letter.current { color:white; background:var(--blue); transform:scale(1.17); }
+    .letter.correct { color:white; border-color:var(--green); background:var(--green); }
+    .letter.failed { color:white; border-color:var(--red); background:var(--red); }
+    .question { min-height:90px; padding:15px; border-radius:13px; background:var(--paper); font-size:.96rem; line-height:1.45; }
+    .question strong { color:var(--blue); }
+    .answer-row { display:flex; gap:9px; margin-top:12px; }
+    input { flex:1; min-width:0; padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; color:var(--ink); }
+    input:focus { outline:3px solid #b9c9ff; border-color:var(--blue); }
+    button { cursor:pointer; border:0; border-radius:10px; padding:12px 14px; background:var(--blue); color:white; font:inherit; font-weight:800; }
+    button:hover:not(:disabled) { filter:brightness(.93); }
+    button:disabled, input:disabled { cursor:not-allowed; opacity:.55; }
+    .controls { display:flex; flex-wrap:wrap; gap:9px; margin-top:10px; }
+    .controls button { flex:1; min-width:115px; }
+    .secondary { background:#69738a; }
+    .danger { background:var(--red); }
+    .feedback { min-height:20px; margin:10px 2px 0; font-weight:700; font-size:.9rem; }
+    .feedback.ok { color:var(--green); } .feedback.no { color:var(--red); }
+    .footer { margin:22px 0 0; padding:14px 17px; border-radius:12px; background:rgba(255,255,255,.7); color:#4c5870; font-size:.9rem; }
+    .start-row { display:flex; justify-content:center; margin-bottom:22px; }
+    #start { padding:14px 25px; font-size:1.05rem; }
+    .game-picker { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin:0 0 15px; }
+    .game-choice { background:#fff; color:var(--blue); border:1px solid var(--blue); }
+    .game-choice.selected { background:var(--blue); color:#fff; }
+    .selection-note { grid-column:1/-1; padding:30px; border:2px dashed var(--line); border-radius:18px; color:#58627a; text-align:center; background:rgba(255,255,255,.7); }
+    @media (max-width:760px) { main { padding:22px 13px 32px; } .game-grid { grid-template-columns:1fr; } .topbar { align-items:flex-start; } .status { text-align:left; } .timer { min-width:88px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topbar">
+      <div>
+        <h1>Pasapalabra para dos</h1>
+        <p class="lead">Cada jugador tiene su propio rosco. Hay 30 segundos para responder cada palabra.</p>
+        <div id="status" class="status">Preparados para empezar</div>
+      </div>
+      <div id="timer" class="timer" aria-label="Tiempo restante">30</div>
+    </div>
+    <div id="gamePicker" class="game-picker" aria-label="Elegir set de roscos">
+      <button class="game-choice" onclick="selectGame(0)">Juego 1</button>
+      <button class="game-choice" onclick="selectGame(1)">Juego 2</button>
+      <button class="game-choice" onclick="selectGame(2)">Juego 3</button>
+      <button class="game-choice" onclick="selectGame(3)">Juego 4</button>
+      <button class="game-choice" onclick="selectGame(4)">Juego 5</button>
+    </div>
+    <div class="start-row"><button id="start" disabled>Elegí un juego</button></div>
+    <section id="gameGrid" class="game-grid" aria-label="Roscos de juego"></section>
+    <p class="footer">Respondé y presioná <b>Comprobar</b>, o usá <b>Pasapalabra</b> para dejar la palabra para más tarde. Si se termina el tiempo o se pulsa “Rendirse”, ese jugador pierde y comienza el otro.</p>
+  </main>
+  <script>
+    const letters = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','Ñ','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
+    const gameSets = [[
+      [
+        ['Árbol','Con la A: planta grande con tronco y ramas.'], ['Biblioteca','Con la B: lugar donde se guardan y se prestan libros.'], ['Cielo','Con la C: espacio azul que vemos sobre nuestras cabezas.'], ['Delfín','Con la D: mamífero marino inteligente que salta fuera del agua.'], ['Espejo','Con la E: superficie en la que podemos ver nuestro reflejo.'], ['Familia','Con la F: grupo de personas unidas por parentesco.'], ['Guitarra','Con la G: instrumento musical de cuerdas.'], ['Hielo','Con la H: agua congelada.'], ['Isla','Con la I: porción de tierra rodeada de agua.'], ['Jirafa','Con la J: animal de cuello muy largo.'], ['Koala','Con la K: marsupial australiano que vive en los árboles.'], ['Luna','Con la L: satélite natural de la Tierra.'], ['Montaña','Con la M: elevación natural muy alta del terreno.'], ['Nube','Con la N: masa visible de vapor de agua en el cielo.'], ['Ñandú','Con la Ñ: ave grande sudamericana que no puede volar.'], ['Océano','Con la O: enorme extensión de agua salada.'], ['Pirámide','Con la P: construcción antigua de Egipto con base cuadrada y lados triangulares.'], ['Queso','Con la Q: alimento elaborado con leche.'], ['Reloj','Con la R: objeto que indica la hora.'], ['Sol','Con la S: estrella que ilumina y da calor a la Tierra.'], ['Tijera','Con la T: herramienta de dos hojas para cortar.'], ['Uva','Con la U: fruta pequeña que crece en racimos.'], ['Volcán','Con la V: montaña que puede expulsar lava.'], ['Wifi','Con la W: tecnología inalámbrica para conectarse a internet.'], ['Xilófono','Con la X: instrumento musical de láminas que se golpean.'], ['Yate','Con la Y: embarcación de recreo.'], ['Zapato','Con la Z: prenda que protege el pie.']
+      ],
+      [
+        ['Avión','Con la A: vehículo que vuela por el aire.'], ['Ballena','Con la B: el mamífero más grande del mundo.'], ['Cocina','Con la C: habitación donde se preparan los alimentos.'], ['Diamante','Con la D: piedra preciosa muy dura y brillante.'], ['Elefante','Con la E: mamífero grande con trompa.'], ['Flor','Con la F: parte colorida de muchas plantas.'], ['Globo','Con la G: objeto que se infla con aire o gas.'], ['Hormiga','Con la H: insecto pequeño que vive en colonias.'], ['Imán','Con la I: objeto que atrae ciertos metales.'], ['Jardín','Con la J: terreno con plantas y flores junto a una casa.'], ['Kárate','Con la K: arte marcial de origen japonés.'], ['Libro','Con la L: conjunto de páginas encuadernadas para leer.'], ['Mariposa','Con la M: insecto con alas de colores.'], ['Nariz','Con la N: parte de la cara con la que olemos.'], ['Ñoqui','Con la Ñ: pasta pequeña hecha habitualmente con papa.'], ['Oreja','Con la O: parte externa del órgano para oír.'], ['Planeta','Con la P: astro que gira alrededor de una estrella.'], ['Quiosco','Con la Q: pequeño puesto donde se venden diarios, golosinas u otros artículos.'], ['Río','Con la R: corriente natural de agua.'], ['Semáforo','Con la S: señal luminosa que ordena el tránsito.'], ['Tortuga','Con la T: reptil de caparazón duro.'], ['Unicornio','Con la U: criatura fantástica parecida a un caballo con un cuerno.'], ['Ventana','Con la V: abertura en una pared que deja pasar luz y aire.'], ['Web','Con la W: conjunto de páginas disponibles en internet.'], ['Xenón','Con la X: elemento químico gaseoso usado, entre otras cosas, en lámparas.'], ['Yogur','Con la Y: alimento cremoso elaborado a partir de leche fermentada.'], ['Zanahoria','Con la Z: hortaliza alargada, normalmente de color naranja.']
+      ]
+    ],
+    [
+      [
+        ['Agua','Con la A: líquido esencial para la vida.'], ['Barco','Con la B: embarcación que navega por el agua.'], ['Caballo','Con la C: animal que suele llevar herraduras.'], ['Dedo','Con la D: cada una de las partes móviles de la mano.'], ['Estrella','Con la E: cuerpo luminoso que vemos en el cielo nocturno.'], ['Fuego','Con la F: produce luz y calor al quemar algo.'], ['Gato','Con la G: animal doméstico que maúlla.'], ['Hospital','Con la H: lugar donde se atiende a las personas enfermas.'], ['Iglú','Con la I: vivienda de nieve de los pueblos del Ártico.'], ['Juguete','Con la J: objeto para jugar.'], ['Kimono','Con la K: prenda tradicional japonesa.'], ['Lápiz','Con la L: instrumento con grafito para escribir o dibujar.'], ['Manzana','Con la M: fruta redonda que puede ser roja o verde.'], ['Naranja','Con la N: fruta cítrica de color anaranjado.'], ['Ñoño','Con la Ñ: persona muy aplicada o poco divertida, dicho coloquialmente.'], ['Ojo','Con la O: órgano con el que vemos.'], ['Puerta','Con la P: abertura que permite entrar o salir de una habitación.'], ['Quimera','Con la Q: ilusión que parece imposible de alcanzar.'], ['Rosa','Con la R: flor con espinas en su tallo.'], ['Silla','Con la S: mueble para sentarse.'], ['Teléfono','Con la T: aparato para hablar a distancia.'], ['Uniforme','Con la U: ropa igual que identifica a un grupo.'], ['Vaso','Con la V: recipiente para beber.'], ['Wafle','Con la W: masa dulce cocida en una plancha con cuadrícula.'], ['Xilema','Con la X: tejido vegetal que transporta agua desde las raíces.'], ['Yeso','Con la Y: material blanco usado para hacer moldes o cubrir paredes.'], ['Zorro','Con la Z: mamífero de cola muy poblada.']
+      ],
+      [
+        ['Abeja','Con la A: insecto que produce miel.'], ['Bicicleta','Con la B: vehículo de dos ruedas y pedales.'], ['Corazón','Con la C: órgano que bombea la sangre.'], ['Dragón','Con la D: criatura fantástica que suele arrojar fuego.'], ['Escalera','Con la E: sirve para subir o bajar entre niveles.'], ['Fantasma','Con la F: aparición imaginaria de una persona fallecida.'], ['Gallina','Con la G: ave de corral que pone huevos.'], ['Huevo','Con la H: alimento con cáscara que ponen muchas aves.'], ['Invierno','Con la I: estación del año más fría.'], ['Jabón','Con la J: producto usado para lavar.'], ['Kiwi','Con la K: fruta pequeña de pulpa verde.'], ['León','Con la L: gran felino conocido como el rey de la selva.'], ['Moneda','Con la M: pieza de metal usada como dinero.'], ['Noche','Con la N: parte del día en que no hay luz solar.'], ['Ñandutí','Con la Ñ: encaje tradicional paraguayo, parecido a una tela de araña.'], ['Oso','Con la O: mamífero grande de pelaje espeso.'], ['Pelota','Con la P: objeto redondo usado en muchos deportes.'], ['Química','Con la Q: ciencia que estudia la composición de la materia.'], ['Ratón','Con la R: pequeño roedor, también dispositivo de computadora.'], ['Serpiente','Con la S: reptil alargado sin patas.'], ['Tren','Con la T: transporte formado por vagones que circula sobre rieles.'], ['Universo','Con la U: conjunto de todo lo que existe en el espacio.'], ['Vaca','Con la V: animal de granja que da leche.'], ['Wok','Con la W: sartén honda de origen asiático.'], ['Xenomorfo','Con la X: ser imaginario con aspecto extraño o ajeno.'], ['Yema','Con la Y: parte amarilla del huevo.'], ['Zoológico','Con la Z: lugar donde se exhiben animales.']
+      ]
+    ],
+    [
+      [
+        ['Aceituna','Con la A: fruto pequeño del olivo.'], ['Bebé','Con la B: niño o niña muy pequeño.'], ['Campana','Con la C: objeto metálico que suena al ser golpeado.'], ['Desierto','Con la D: región muy seca, con poca vegetación.'], ['Edificio','Con la E: construcción de varios pisos.'], ['Faro','Con la F: torre con luz que guía a los barcos.'], ['Gorila','Con la G: primate grande y fuerte.'], ['Hada','Con la H: ser fantástico con poderes mágicos.'], ['Insecto','Con la I: animal pequeño de seis patas.'], ['Jueves','Con la J: día de la semana entre miércoles y viernes.'], ['Kelvin','Con la K: unidad de medida de temperatura.'], ['Lámpara','Con la L: objeto que produce luz artificial.'], ['Música','Con la M: arte de combinar sonidos.'], ['Nieve','Con la N: agua congelada que cae en copos.'], ['Ñame','Con la Ñ: tubérculo comestible parecido a la papa.'], ['Ola','Con la O: elevación de agua que se mueve en el mar.'], ['Pintura','Con la P: arte de crear imágenes con colores.'], ['Quena','Con la Q: flauta tradicional andina.'], ['Rueda','Con la R: pieza circular que gira para facilitar el movimiento.'], ['Sandía','Con la S: fruta grande de pulpa roja y muchas semillas.'], ['Techo','Con la T: parte superior que cubre una casa.'], ['Urna','Con la U: recipiente donde se depositan votos.'], ['Violín','Con la V: instrumento de cuerda tocado con arco.'], ['Walkie-talkie','Con la W: aparato portátil para comunicarse por radio.'], ['Xifoides','Con la X: nombre de la pequeña prolongación situada al final del esternón.'], ['Yuyo','Con la Y: hierba silvestre que crece sin ser cultivada.'], ['Zumo','Con la Z: líquido que se extrae de una fruta.']
+      ],
+      [
+        ['Almohada','Con la A: objeto blando sobre el que apoyamos la cabeza al dormir.'], ['Bombero','Con la B: persona que apaga incendios y presta auxilio.'], ['Candado','Con la C: cierre metálico que se abre con llave o combinación.'], ['Dinosaurio','Con la D: animal prehistórico de gran tamaño.'], ['Enfermera','Con la E: profesional que cuida a pacientes.'], ['Fútbol','Con la F: deporte que se juega principalmente con los pies.'], ['Gallo','Con la G: macho de la gallina.'], ['Helado','Con la H: postre frío y cremoso.'], ['Incendio','Con la I: fuego grande que se propaga sin control.'], ['Jarrón','Con la J: recipiente decorativo para colocar flores.'], ['Kilómetro','Con la K: medida de longitud equivalente a mil metros.'], ['Lagarto','Con la L: reptil de cuerpo alargado y cuatro patas.'], ['Mercado','Con la M: lugar donde se compran y venden productos.'], ['Novela','Con la N: relato largo escrito en prosa.'], ['Ñora','Con la Ñ: pimiento rojo pequeño y seco usado en cocina.'], ['Olla','Con la O: recipiente de cocina para hervir alimentos.'], ['Paraguas','Con la P: objeto que nos protege de la lluvia.'], ['Quincena','Con la Q: período de quince días.'], ['Receta','Con la R: instrucciones para preparar una comida.'], ['Sombra','Con la S: zona oscura que produce un cuerpo al bloquear la luz.'], ['Tambor','Con la T: instrumento de percusión que se golpea.'], ['Ukelele','Con la U: pequeño instrumento de cuerdas originario de Hawái.'], ['Vestido','Con la V: prenda de una pieza, habitual en mujeres y niñas.'], ['Windsurf','Con la W: deporte acuático que combina una tabla y una vela.'], ['Xilografía','Con la X: técnica de grabado realizada sobre madera.'], ['Yunque','Con la Y: bloque de hierro sobre el que trabaja el herrero.'], ['Zigzag','Con la Z: línea formada por ángulos que van alternando.']
+      ]
+    ],
+    [
+      [
+        ['Astronauta','Con la A: persona que viaja al espacio.'], ['Bosque','Con la B: terreno poblado de muchos árboles.'], ['Camisa','Con la C: prenda de vestir con cuello y botones.'], ['Domingo','Con la D: último día de la semana.'], ['Eclipse','Con la E: ocultación parcial o total de un astro por otro.'], ['Foca','Con la F: mamífero marino de aletas.'], ['Gema','Con la G: piedra preciosa.'], ['Hoguera','Con la H: fuego grande hecho al aire libre.'], ['Idioma','Con la I: sistema de palabras que usa una comunidad para comunicarse.'], ['Juez','Con la J: persona que administra justicia en un tribunal.'], ['Kayak','Con la K: embarcación pequeña que se mueve con pala.'], ['Lobo','Con la L: mamífero salvaje emparentado con el perro.'], ['Mapa','Con la M: representación gráfica de un territorio.'], ['Número','Con la N: signo que expresa una cantidad.'], ['Ñandubay','Con la Ñ: árbol sudamericano de madera dura.'], ['Orquesta','Con la O: conjunto de músicos que interpreta obras.'], ['Pincel','Con la P: utensilio de cerdas para pintar.'], ['Quincho','Con la Q: espacio cubierto, comúnmente usado para reuniones y asados.'], ['Remolino','Con la R: movimiento circular de agua o aire.'], ['Submarino','Con la S: nave que puede desplazarse bajo el agua.'], ['Tormenta','Con la T: fenómeno con lluvia, viento y a veces rayos.'], ['Unidad','Con la U: elemento individual que forma parte de un conjunto.'], ['Vela','Con la V: cilindro de cera con mecha que da luz al encenderse.'], ['Wasabi','Con la W: condimento japonés verde y picante.'], ['Xeroftalmia','Con la X: sequedad anormal de los ojos.'], ['Yacaré','Con la Y: reptil sudamericano parecido al cocodrilo.'], ['Zoología','Con la Z: ciencia que estudia los animales.']
+      ],
+      [
+        ['Arcoíris','Con la A: arco de colores que aparece en el cielo tras la lluvia.'], ['Bruja','Con la B: personaje de cuentos con poderes mágicos.'], ['Carretera','Con la C: vía preparada para circular con vehículos.'], ['Dibujo','Con la D: imagen hecha con lápiz, tinta u otros materiales.'], ['Etiqueta','Con la E: rótulo que identifica o describe un producto.'], ['Fábrica','Con la F: lugar donde se elaboran productos en serie.'], ['Grillo','Con la G: insecto conocido por su sonido nocturno.'], ['Hacha','Con la H: herramienta con filo para cortar madera.'], ['Invitación','Con la I: mensaje que pide a alguien asistir a un evento.'], ['Joystick','Con la J: control manual usado en videojuegos.'], ['Kermés','Con la K: fiesta popular con juegos y puestos.'], ['Laberinto','Con la L: lugar formado por caminos enredados.'], ['Muñeca','Con la M: juguete con forma de persona, o articulación de la mano.'], ['Nevera','Con la N: aparato que conserva alimentos en frío.'], ['Ñacurutú','Con la Ñ: ave nocturna sudamericana, de gran tamaño.'], ['Oro','Con la O: metal precioso de color amarillo.'], ['Pluma','Con la P: estructura ligera que cubre el cuerpo de las aves.'], ['Quórum','Con la Q: cantidad mínima de asistentes necesaria para tomar una decisión.'], ['Ruiseñor','Con la R: ave famosa por su canto.'], ['Salvavidas','Con la S: objeto que ayuda a flotar en el agua.'], ['Teatro','Con la T: arte de representar historias ante un público.'], ['Utensilio','Con la U: objeto usado para realizar una tarea.'], ['Videojuego','Con la V: juego que se disfruta mediante una pantalla.'], ['Wéstern','Con la W: película ambientada en el viejo oeste.'], ['Xerografía','Con la X: sistema de copia en seco usado en fotocopiadoras.'], ['Yodo','Con la Y: elemento químico usado como antiséptico.'], ['Zafiro','Con la Z: gema preciosa que suele ser azul.']
+      ]
+    ],
+    [
+      [
+        ['Almohadón','Con la A: cojín grande y blando para apoyar la espalda o la cabeza.'], ['Batería','Con la B: conjunto de instrumentos de percusión, o fuente de energía.'], ['Canguro','Con la C: marsupial australiano que se desplaza dando saltos.'], ['Detective','Con la D: persona que investiga para resolver casos.'], ['Enciclopedia','Con la E: obra que reúne información sobre muchos temas.'], ['Feria','Con la F: evento con puestos, juegos o atracciones.'], ['Gimnasio','Con la G: lugar equipado para hacer ejercicio físico.'], ['Hamaca','Con la H: asiento colgante que se balancea.'], ['Iglesia','Con la I: edificio destinado al culto cristiano.'], ['Juego','Con la J: actividad realizada por diversión.'], ['Karaoke','Con la K: entretenimiento en el que se canta siguiendo una pista.'], ['Ladrillo','Con la L: bloque de arcilla usado para construir paredes.'], ['Micrófono','Con la M: aparato que transforma sonidos en señales eléctricas.'], ['Nido','Con la N: estructura que construyen las aves para poner huevos.'], ['Ñoñez','Con la Ñ: cualidad de ser demasiado ingenuo o cursi.'], ['Obelisco','Con la O: monumento alto, estrecho y terminado en punta.'], ['Panadería','Con la P: comercio donde se vende pan.'], ['Quesadilla','Con la Q: preparación rellena de queso, típica de México.'], ['Robot','Con la R: máquina programada para realizar tareas.'], ['Satélite','Con la S: cuerpo que gira alrededor de un planeta.'], ['Tenedor','Con la T: cubierto con púas para comer.'], ['Utopía','Con la U: idea de una sociedad ideal pero difícil de realizar.'], ['Vampiro','Con la V: criatura fantástica que bebe sangre en los relatos.'], ['Watt','Con la W: unidad usada para medir potencia eléctrica.'], ['Xenofobia','Con la X: rechazo u hostilidad hacia personas extranjeras.'], ['Yoyó','Con la Y: juguete de dos discos unido por un eje y una cuerda.'], ['Zepelín','Con la Z: dirigible de gran tamaño.']
+      ],
+      [
+        ['Alfombra','Con la A: tejido que cubre el suelo de una habitación.'], ['Burbuja','Con la B: esfera de aire encerrada en un líquido.'], ['Cucharón','Con la C: cuchara grande para servir sopa.'], ['Deporte','Con la D: actividad física practicada con reglas.'], ['Examen','Con la E: prueba para evaluar conocimientos.'], ['Flecha','Con la F: proyectil fino disparado con arco.'], ['Granja','Con la G: terreno donde se crían animales o cultivan alimentos.'], ['Hierba','Con la H: planta pequeña de tallo blando.'], ['Idea','Con la I: pensamiento o representación mental de algo.'], ['Jinete','Con la J: persona que monta a caballo.'], ['Kétchup','Con la K: salsa de tomate usada como condimento.'], ['Linterna','Con la L: lámpara portátil que funciona con pilas o batería.'], ['Mochila','Con la M: bolsa que se lleva a la espalda.'], ['Nudo','Con la N: lazo apretado hecho en una cuerda.'], ['Ñu','Con la Ñ: mamífero africano parecido a un antílope.'], ['Oficina','Con la O: lugar donde se realiza trabajo administrativo.'], ['Paisaje','Con la P: extensión de terreno que se ve desde un lugar.'], ['Quark','Con la Q: partícula elemental que forma parte de protones y neutrones.'], ['Rascacielos','Con la R: edificio muy alto de muchos pisos.'], ['Sorpresa','Con la S: impresión causada por algo inesperado.'], ['Tomate','Con la T: fruto rojo muy usado en ensaladas y salsas.'], ['Uña','Con la U: parte dura que cubre la punta de los dedos.'], ['Veterinario','Con la V: profesional que cuida la salud de los animales.'], ['Whisky','Con la W: bebida alcohólica destilada.'], ['Xilosa','Con la X: azúcar que se obtiene de la madera.'], ['Yegua','Con la Y: hembra del caballo.'], ['Zambullida','Con la Z: acción de entrar en el agua de un salto.']
+      ]
+    ]
+    ];
+
+    let players = [];
+    let current = 0, started = false, timerId = null, seconds = 30, selectedGame = null;
+    const gameGrid = document.getElementById('gameGrid');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status');
+    const startBtn = document.getElementById('start');
+    const gameChoices = [...document.querySelectorAll('.game-choice')];
+
+    function normalize(text) { return text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-zñ]/g,''); }
+    function nextPending(player, from) { for (let n=1; n<=letters.length; n++) { const i=(from+n)%letters.length; if (!player.states[i]) return i; } return -1; }
+    function currentWord(player) { return player.words[player.index]; }
+    function playerLabel(player) { return `Jugador ${player.id + 1}`; }
+    function stateLabel(player) { if (player.status === 'playing') return 'Jugando'; if (player.status === 'lost') return 'Perdió'; if (player.status === 'finished') return 'Rosco completo'; return 'En espera'; }
+    function createPlayers(set) { return set.map((words, id) => ({ id, words, index:0, states:Array(letters.length).fill(''), status:'waiting', feedback:'', feedbackType:'' })); }
+    function selectGame(index) {
+      if (started) return;
+      selectedGame=index;
+      players=createPlayers(gameSets[index]);
+      seconds=30;
+      gameChoices.forEach((button, i) => button.classList.toggle('selected', i===index));
+      startBtn.disabled=false;
+      startBtn.textContent=`Comenzar juego ${index + 1}`;
+      render();
+    }
+    function renderRosco(player) {
+      return letters.map((letter, i) => { const angle = (i / letters.length) * Math.PI * 2 - Math.PI / 2; const x=50 + Math.cos(angle)*45, y=50 + Math.sin(angle)*45; const classes=['letter', player.states[i]]; if (player.status==='playing' && i===player.index) classes.push('current'); return `<span class="${classes.filter(Boolean).join(' ')}" style="left:${x}%;top:${y}%">${letter}</span>`; }).join('');
+    }
+    function render() {
+      if (!players.length) {
+        gameGrid.innerHTML='<div class="selection-note">Elegí uno de los cinco juegos para cargar sus dos roscos.</div>';
+        updateTimer();
+        statusEl.textContent='Elegí un juego para empezar';
+        return;
+      }
+      gameGrid.innerHTML = players.map(player => {
+        const active = player.status==='playing'; const word = currentWord(player); const badgeClass=player.status==='lost'?'lost':player.status==='finished'?'finished':'';
+        return `<article class="player ${player.status}" aria-label="${playerLabel(player)}"><div class="player-head"><h2>${playerLabel(player)}</h2><span class="badge ${badgeClass}">${stateLabel(player)}</span></div><div class="rosco" aria-label="Rosco de ${playerLabel(player)}">${renderRosco(player)}</div><div class="question">${active ? `<strong>${letters[player.index]}.</strong> ${word[1]}` : player.status==='lost' ? 'Este jugador ya perdió. Ahora juega el otro rosco.' : player.status==='finished' ? '¡Rosco completado! Ahora juega el otro rosco.' : 'Esperando el turno de este jugador.'}</div><div class="answer-row"><input id="answer-${player.id}" aria-label="Respuesta de ${playerLabel(player)}" autocomplete="off" placeholder="Escribí tu respuesta" ${active?'':'disabled'}><button onclick="checkAnswer(${player.id})" ${active?'':'disabled'}>Comprobar</button></div><div class="controls"><button class="secondary" onclick="passWord(${player.id})" ${active?'':'disabled'}>Pasapalabra</button><button class="danger" onclick="losePlayer(${player.id}, true)" ${active?'':'disabled'}>Rendirse</button></div><div class="feedback ${player.feedbackType}" aria-live="polite">${player.feedback}</div></article>`;
+      }).join('');
+      updateTimer();
+      if (!started) statusEl.textContent = `Juego ${selectedGame + 1} seleccionado: preparados para empezar`;
+      else if (players[current]?.status==='playing') statusEl.textContent = `Turno del ${playerLabel(players[current])}`;
+    }
+    function updateTimer() { timerEl.textContent = seconds; timerEl.classList.toggle('warning', seconds <= 5 && started); }
+    function stopTimer() { clearInterval(timerId); timerId = null; }
+    function startTimer() { stopTimer(); seconds=30; updateTimer(); timerId=setInterval(() => { seconds--; updateTimer(); if (seconds<=0) { stopTimer(); losePlayer(current, false); } },1000); }
+    function activate(playerIndex) { current=playerIndex; players[current].status='playing'; players[current].feedback=''; players[current].feedbackType=''; startTimer(); render(); setTimeout(() => document.getElementById(`answer-${current}`)?.focus(), 0); }
+    function finishOrNext() { const next = players.findIndex(player => player.status==='waiting'); if (next !== -1) { activate(next); return; } stopTimer(); started=false; gameChoices.forEach(button => button.disabled=false); startBtn.textContent='Elegí otro juego'; startBtn.disabled=true; render(); statusEl.textContent=`Juego ${selectedGame + 1} terminado. Elegí otro juego para una nueva partida.`; }
+    function checkAnswer(playerId) {
+      const player=players[playerId]; if (playerId!==current || player.status!=='playing') return;
+      const value=document.getElementById(`answer-${playerId}`).value;
+      if (!value.trim()) { player.feedback='Escribí una respuesta antes de comprobar.'; player.feedbackType='no'; render(); return; }
+      if (normalize(value)===normalize(currentWord(player)[0])) { player.states[player.index]='correct'; player.feedback='¡Correcta!'; player.feedbackType='ok'; const next=nextPending(player,player.index); if(next===-1) { stopTimer(); player.status='finished'; finishOrNext(); } else { player.index=next; startTimer(); render(); } }
+      else { player.feedback='No es la respuesta correcta. Probá otra vez antes de que se acabe el tiempo.'; player.feedbackType='no'; render(); document.getElementById(`answer-${playerId}`)?.focus(); }
+    }
+    function passWord(playerId) { const player=players[playerId]; if (playerId!==current || player.status!=='playing') return; const next=nextPending(player,player.index); player.index=next===-1?player.index:next; player.feedback='Pasapalabra: la palabra queda pendiente.'; player.feedbackType=''; startTimer(); render(); }
+    function losePlayer(playerId, surrendered) { const player=players[playerId]; if (playerId!==current || player.status!=='playing') return; stopTimer(); player.states[player.index]='failed'; player.status='lost'; player.feedback=surrendered?'El jugador se rindió.':'Se acabó el tiempo.'; player.feedbackType='no'; finishOrNext(); }
+    startBtn.addEventListener('click', () => { if (started || selectedGame===null) return; started=true; startBtn.disabled=true; startBtn.textContent='Partida en curso'; gameChoices.forEach(button => button.disabled=true); activate(0); });
+    document.addEventListener('keydown', event => { if (event.key==='Enter' && players[current]?.status==='playing') checkAnswer(current); });
+    window.checkAnswer=checkAnswer; window.passWord=passWord; window.losePlayer=losePlayer; window.selectGame=selectGame; render();
+  </script>
+</body>
+</html>

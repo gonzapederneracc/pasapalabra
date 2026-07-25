@@ -1,0 +1,62 @@
+RESPUESTAS — PASAPALABRA PARA DOS
+=================================
+
+JUEGO 1 — JUGADOR 1
+A: Árbol | B: Biblioteca | C: Cielo | D: Delfín | E: Espejo | F: Familia
+G: Guitarra | H: Hielo | I: Isla | J: Jirafa | K: Koala | L: Luna
+M: Montaña | N: Nube | Ñ: Ñandú | O: Océano | P: Pirámide | Q: Queso
+R: Reloj | S: Sol | T: Tijera | U: Uva | V: Volcán | W: Wifi | X: Xilófono | Y: Yate | Z: Zapato
+
+JUEGO 1 — JUGADOR 2
+A: Avión | B: Ballena | C: Cocina | D: Diamante | E: Elefante | F: Flor
+G: Globo | H: Hormiga | I: Imán | J: Jardín | K: Kárate | L: Libro
+M: Mariposa | N: Nariz | Ñ: Ñoqui | O: Oreja | P: Planeta | Q: Quiosco
+R: Río | S: Semáforo | T: Tortuga | U: Unicornio | V: Ventana | W: Web | X: Xenón | Y: Yogur | Z: Zanahoria
+
+JUEGO 2 — JUGADOR 1
+A: Agua | B: Barco | C: Caballo | D: Dedo | E: Estrella | F: Fuego
+G: Gato | H: Hospital | I: Iglú | J: Juguete | K: Kimono | L: Lápiz
+M: Manzana | N: Naranja | Ñ: Ñoño | O: Ojo | P: Puerta | Q: Quimera
+R: Rosa | S: Silla | T: Teléfono | U: Uniforme | V: Vaso | W: Wafle | X: Xilema | Y: Yeso | Z: Zorro
+
+JUEGO 2 — JUGADOR 2
+A: Abeja | B: Bicicleta | C: Corazón | D: Dragón | E: Escalera | F: Fantasma
+G: Gallina | H: Huevo | I: Invierno | J: Jabón | K: Kiwi | L: León
+M: Moneda | N: Noche | Ñ: Ñandutí | O: Oso | P: Pelota | Q: Química
+R: Ratón | S: Serpiente | T: Tren | U: Universo | V: Vaca | W: Wok | X: Xenomorfo | Y: Yema | Z: Zoológico
+
+JUEGO 3 — JUGADOR 1
+A: Aceituna | B: Bebé | C: Campana | D: Desierto | E: Edificio | F: Faro
+G: Gorila | H: Hada | I: Insecto | J: Jueves | K: Kelvin | L: Lámpara
+M: Música | N: Nieve | Ñ: Ñame | O: Ola | P: Pintura | Q: Quena
+R: Rueda | S: Sandía | T: Techo | U: Urna | V: Violín | W: Walkie-talkie | X: Xifoides | Y: Yuyo | Z: Zumo
+
+JUEGO 3 — JUGADOR 2
+A: Almohada | B: Bombero | C: Candado | D: Dinosaurio | E: Enfermera | F: Fútbol
+G: Gallo | H: Helado | I: Incendio | J: Jarrón | K: Kilómetro | L: Lagarto
+M: Mercado | N: Novela | Ñ: Ñora | O: Olla | P: Paraguas | Q: Quincena
+R: Receta | S: Sombra | T: Tambor | U: Ukelele | V: Vestido | W: Windsurf | X: Xilografía | Y: Yunque | Z: Zigzag
+
+JUEGO 4 — JUGADOR 1
+A: Astronauta | B: Bosque | C: Camisa | D: Domingo | E: Eclipse | F: Foca
+G: Gema | H: Hoguera | I: Idioma | J: Juez | K: Kayak | L: Lobo
+M: Mapa | N: Número | Ñ: Ñandubay | O: Orquesta | P: Pincel | Q: Quincho
+R: Remolino | S: Submarino | T: Tormenta | U: Unidad | V: Vela | W: Wasabi | X: Xeroftalmia | Y: Yacaré | Z: Zoología
+
+JUEGO 4 — JUGADOR 2
+A: Arcoíris | B: Bruja | C: Carretera | D: Dibujo | E: Etiqueta | F: Fábrica
+G: Grillo | H: Hacha | I: Invitación | J: Joystick | K: Kermés | L: Laberinto
+M: Muñeca | N: Nevera | Ñ: Ñacurutú | O: Oro | P: Pluma | Q: Quórum
+R: Ruiseñor | S: Salvavidas | T: Teatro | U: Utensilio | V: Videojuego | W: Wéstern | X: Xerografía | Y: Yodo | Z: Zafiro
+
+JUEGO 5 — JUGADOR 1
+A: Almohadón | B: Batería | C: Canguro | D: Detective | E: Enciclopedia | F: Feria
+G: Gimnasio | H: Hamaca | I: Iglesia | J: Juego | K: Karaoke | L: Ladrillo
+M: Micrófono | N: Nido | Ñ: Ñoñez | O: Obelisco | P: Panadería | Q: Quesadilla
+R: Robot | S: Satélite | T: Tenedor | U: Utopía | V: Vampiro | W: Watt | X: Xenofobia | Y: Yoyó | Z: Zepelín
+
+JUEGO 5 — JUGADOR 2
+A: Alfombra | B: Burbuja | C: Cucharón | D: Deporte | E: Examen | F: Flecha
+G: Granja | H: Hierba | I: Idea | J: Jinete | K: Kétchup | L: Linterna
+M: Mochila | N: Nudo | Ñ: Ñu | O: Oficina | P: Paisaje | Q: Quark
+R: Rascacielos | S: Sorpresa | T: Tomate | U: Uña | V: Veterinario | W: Whisky | X: Xilosa | Y: Yegua | Z: Zambullida
